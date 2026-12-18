@@ -667,6 +667,25 @@ body[data-page="project"] #page-project { display: block; }
 .g-row.is-pages { row-gap: var(--gap); }
 .g-row.is-pages img { box-shadow: 0 0 0 1px #e4e4e4; }
 .g-media.contain img, .g-media.contain video { border-radius: var(--radius); }
+
+/* home headline: selection + dither reveal */
+.hx { position: relative; max-width: none; }
+.hx-h { font-weight: 500; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.12; letter-spacing: -0.015em; color: #111; margin: 0 0 14px; max-width: 14.5em; }
+.hx-h .ln { display: block; }
+.hx-h .ch { display: inline-block; white-space: pre; }
+.hx-h .ch.dith { color: transparent !important; -webkit-background-clip: text !important; background-clip: text !important; }
+.hx p { max-width: 300px; }
+.hx-ov { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+.hx-box { border: 1px solid #9a9a9a; }
+.hx-box .h { position: absolute; width: 5px; height: 5px; background: #fff; border: 1px solid #9a9a9a; }
+.hx-box .tag { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); font: 8px/1 ui-monospace, Menlo, monospace; color: #9a9a9a; letter-spacing: .08em; }
+.hx-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hx-guide { height: 0; border-top: 1px dashed #b5b5b5; }
+.hx-dim { font: 10px/1 ui-monospace, Menlo, monospace; color: #9a9a9a; letter-spacing: .08em; }
+.hx-hl { border-radius: 2px; }
+.hx-caret { width: 2px; }
+.hx-tag { font-size: 10px; line-height: 1; color: #fff; padding: 3px 6px 3px 5px; border-radius: 0 3px 3px 3px; white-space: nowrap; display: flex; gap: 5px; align-items: center; }
+.hx-tag i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .8; }
 </style>
 </head>
 <body data-page="home">
@@ -682,9 +701,9 @@ body[data-page="project"] #page-project { display: block; }
 </header>
 
 <div id="page-home" class="page">
-  <div class="intro">
-    <div class="role">Graphic, Brand &amp; Interaction Designer</div>
-    <p>Graphic designer working across print, packaging, social, campaigns and digital, from first sketch to final artwork. 3+ years in agency studios, now based in Melbourne.</p>
+  <div class="intro hx" id="hx">
+    <h1 class="hx-h" id="hx-h" aria-label="Graphic designer working across brand and packaging"><span class="ln">Graphic designer working</span><span class="ln">across brand and <span id="hx-w">packaging</span></span></h1>
+    <p>From first sketch to final artwork. 3+ years in agency studios, now based in Melbourne.</p>
   </div>
   <div class="masonry" id="home-grid"></div>
   <a class="more" href="/all">All work</a>
@@ -1986,3 +2005,78 @@ route();
 </script>
 </body>
 </html>
+<script>
+/* home headline: letter selection boxes, halftone/pixel colour-in, then a live word swap */
+(function(){
+  var root=document.getElementById('hx'), H=document.getElementById('hx-h'); if(!root||!H) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var WORDS=['packaging','print','social','campaigns','digital','interaction'];
+  var COL={c1:'#2f8cff',c2:'#ff5fa2'}, TAGC=['#ff7a45','#2fbf71','#7b61ff','#2f8cff'];
+  var TYPE=.065, DEL=.035, FIRST=3.9, GAP=2.4;
+  var clamp=function(x,a,b){a=a||0;b=b==null?1:b;return Math.max(a,Math.min(b,x))}, ease=function(x){return 1-Math.pow(1-clamp(x),3)};
+  // split letters (aria-label carries the readable text)
+  [].forEach.call(H.querySelectorAll('.ln'),function(ln){
+    [].slice.call(ln.childNodes).forEach(function(n){ if(n.nodeType===3){ var f=document.createDocumentFragment();
+      n.textContent.split(/( )/).forEach(function(wd){ if(!wd) return; if(wd===' '){f.appendChild(document.createTextNode(' '));return}
+        var g=document.createElement('span');g.style.whiteSpace='nowrap';g.setAttribute('aria-hidden','true');
+        wd.split('').forEach(function(c){var sp=document.createElement('span');sp.className='ch';sp.textContent=c;g.appendChild(sp)}); f.appendChild(g)}); ln.replaceChild(f,n);} });
+  });
+  var W=document.getElementById('hx-w'); W.setAttribute('aria-hidden','true');
+  function el(c){var d=document.createElement('div');d.className='hx-ov '+c;root.appendChild(d);return d}
+  function box(tag){var b=el('hx-box');b.innerHTML='<svg><line x1="0" y1="0" x2="100%" y2="100%" stroke="#9a9a9a" stroke-width="1"/></svg>'+['0,0','1,0','0,1','1,1'].map(function(p){return '<span class="h" data-p="'+p+'"></span>'}).join('')+(tag?'<span class="tag">'+tag+'</span>':'');
+    [].forEach.call(b.querySelectorAll('.h'),function(h){var q=h.dataset.p.split(',');h.style.left=q[0]==1?'calc(100% - 3px)':'-3px';h.style.top=q[1]==1?'calc(100% - 3px)':'-3px'});return b}
+  var L1=H.querySelectorAll('.ln')[0].querySelectorAll('.ch'), L2=H.querySelectorAll('.ln')[1].querySelectorAll('.ch');
+  var picks=[{ch:L1[2],c:COL.c1,b:box('001')},{ch:L2[3],c:COL.c2,b:box('002')}];   // the "a" in Graphic, the "o" in across
+  var big=box(''); big.querySelector('svg').remove();
+  var g1=el('hx-guide'), g2=el('hx-guide'), dim=el('hx-dim'), hl=el('hx-hl'), caret=el('hx-caret'), tg=el('hx-tag'); tg.innerHTML='<i></i>Jolly';
+  function place(b,r,o,pad){var s=root.getBoundingClientRect();b.style.left=(r.left-s.left-pad)+'px';b.style.top=(r.top-s.top-pad)+'px';b.style.width=(r.width+pad*2)+'px';b.style.height=(r.height+pad*2)+'px';b.style.opacity=o}
+  function dither(ch,col,d,cell){
+    if(d<=0){ch.classList.remove('dith');ch.style.background='';return}
+    ch.classList.add('dith'); if(d>=1){ch.style.background=col;return}
+    cell=Math.max(2,Math.round(cell*parseFloat(getComputedStyle(H).fontSize)/48));
+    var r=Math.round(8+d*62);
+    ch.style.background='radial-gradient(circle at 50% 50%,'+col+' '+r+'%,transparent '+(r+6)+'%) 0 0/'+cell+'px '+cell+'px,radial-gradient(circle at 50% 50%,'+col+' '+Math.max(0,r-30)+'%,transparent '+Math.max(6,r-24)+'%) '+(cell/2)+'px '+(cell/2)+'px/'+cell+'px '+cell+'px';
+  }
+  function setWord(txt){ if(W.textContent!==txt) W.textContent=txt }
+  function wordAt(t){
+    var txt=WORDS[0], sel=0, k=-1, on=false;
+    if(t>=FIRST-.55){
+      k=Math.floor((t-(FIRST-.55))/GAP); var s=FIRST+k*GAP, ts=t-s, prev=WORDS[k%WORDS.length], next=WORDS[(k+1)%WORDS.length]; on=true;
+      if(ts<0){txt=prev;sel=ease((ts+.55)/.3)}
+      else if(ts<prev.length*DEL){txt=prev.slice(0,prev.length-Math.floor(ts/DEL))}
+      else {var n=Math.floor((ts-prev.length*DEL)/TYPE); txt=next.slice(0,Math.min(next.length,n)); if(n>next.length+12) on=false}
+    }
+    return {txt:txt,sel:sel,k:k,on:on};
+  }
+  function draw(t){
+    var s=root.getBoundingClientRect();
+    [].forEach.call(H.querySelectorAll('.ln'),function(ln,i){var k=ease((t-.1-i*.08)/.6);ln.style.opacity=k;ln.style.transform='translateY('+((1-k)*8)+'px)'});
+    var w=wordAt(t); setWord(w.txt);
+    picks.forEach(function(p,i){
+      var lt=t-(.8+i*.45), r=p.ch.getBoundingClientRect();
+      place(p.b,r,lt<0?0:ease(lt/.18)*(1-ease((t-(3.0+i*.1))/.25)),2);
+      p.b.querySelector('svg').style.opacity=clamp(1-(lt-.35)/.2);
+      var d=0,cell=6;
+      if(lt>.25&&lt<.75){var k=(lt-.25)/.5;d=k;cell=[9,8,7,6,5,4][Math.min(5,Math.floor(k*6))]}
+      else if(lt>=.75&&lt<1.25){d=1}
+      else if(lt>=1.25&&lt<1.85){var k2=(lt-1.25)/.6;d=1-k2*.55;cell=[3,4,6,8,10,8][Math.min(5,Math.floor(k2*6))]}
+      dither(p.ch,p.c,lt>=1.85?0:d,cell);
+      p.ch.style.color=(lt>=1.85&&lt<2.3)?'color-mix(in srgb, '+p.c+' '+Math.round((1-(lt-1.85)/.45)*100)+'%, #111)':'';
+    });
+    var hr=H.getBoundingClientRect(), bi=ease((t-2.55)/.3)*(1-ease((t-3.35)/.3));
+    place(big,hr,bi,6);
+    var vw=document.documentElement.clientWidth;
+    [g1,g2].forEach(function(g,i){g.style.left=(-s.left)+'px';g.style.width=vw*ease((t-2.5-i*.05)/.45)+'px';g.style.top=(i?hr.bottom-s.top+6:hr.top-s.top-6)+'px';g.style.opacity=bi*.8});
+    dim.textContent=Math.round(hr.width)+' × '+Math.round(hr.height);dim.style.left=(hr.right-s.left-60)+'px';dim.style.top=(hr.bottom-s.top+14)+'px';dim.style.opacity=bi;
+    var wr=W.getBoundingClientRect(), col=TAGC[Math.max(0,w.k)%TAGC.length], on=w.on?1:0, cx=wr.width?wr.right:wr.left, lh=parseFloat(getComputedStyle(H).fontSize)*1.04;
+    hl.style.cssText='left:'+(wr.left-s.left-2)+'px;top:'+(wr.top-s.top+lh*.08)+'px;width:'+(wr.width*w.sel+4)+'px;height:'+(lh*.86)+'px;background:'+col+';opacity:'+(w.sel*.28);
+    caret.style.cssText='left:'+(cx-s.left)+'px;top:'+(wr.top-s.top+lh*.08)+'px;height:'+(lh*.86)+'px;background:'+col+';opacity:'+on;
+    tg.style.left=(cx-s.left)+'px';tg.style.top=(wr.top-s.top+lh*.94)+'px';tg.style.background=col;tg.style.opacity=on;
+  }
+  window.__hxDraw=draw;
+  var t0=null, raf=0;
+  function visible(){var b=document.body.dataset.page;return !b||b==='home'||b==='work'}
+  function tick(now){ if(!visible()){t0=null;raf=requestAnimationFrame(tick);return} if(t0===null)t0=now; draw((now-t0)/1000); raf=requestAnimationFrame(tick) }
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){ if(!/[?&]hxstill/.test(location.search)) raf=requestAnimationFrame(tick) });
+})();
+</script>
